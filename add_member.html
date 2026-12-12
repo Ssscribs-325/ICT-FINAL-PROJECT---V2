@@ -165,6 +165,28 @@
       border-radius: 8px;
       padding: 10px 14px;
       margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-delete {
+      flex: 0 0 auto;
+      border: 1px solid #f1b8bd;
+      border-radius: 6px;
+      padding: 5px 10px;
+      background: #fff5f5;
+      color: #a52b38;
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-delete:hover,
+    .btn-delete:focus-visible {
+      background: #a52b38;
+      color: white;
     }
 
     .total-box {
@@ -290,14 +312,51 @@
       const memberList = document.getElementById("member-list");
       memberList.replaceChildren();
 
+      if (members.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "mb-0 text-secondary";
+        emptyMessage.textContent = "There are no members on the list yet.";
+        memberList.appendChild(emptyMessage);
+      }
+
       members.forEach(name => {
         const item = document.createElement("div");
         item.className = "member-item";
-        item.textContent = name;
+
+        const memberName = document.createElement("span");
+        memberName.textContent = name;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn-delete";
+        deleteButton.dataset.memberName = name;
+        deleteButton.setAttribute("aria-label", `Delete ${name}`);
+        deleteButton.textContent = "Delete";
+
+        item.append(memberName, deleteButton);
         memberList.appendChild(item);
       });
       document.getElementById("total-count").textContent = members.length;
     }
+
+    document.getElementById("member-list").addEventListener("click", event => {
+      const deleteButton = event.target.closest(".btn-delete");
+      if (!deleteButton) return;
+
+      const nameToDelete = deleteButton.dataset.memberName;
+      const members = getMembers().filter(name => name !== nameToDelete);
+      const message = document.getElementById("message");
+
+      try {
+        saveMembers(members);
+        renderMembers();
+        message.textContent = `${nameToDelete} was removed from the membership list.`;
+        message.className = "mt-3 mb-0 text-success";
+      } catch (error) {
+        message.textContent = "Could not update the membership list in this browser.";
+        message.className = "mt-3 mb-0 text-danger";
+      }
+    });
 
     document.getElementById("add-member").addEventListener("click", () => {
       const firstName = document.getElementById("first-name").value.trim();
