@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Nonmetals Periodic Table</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f4efe6;
+      background-image: radial-gradient(#d8cfc0 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #2b2623;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 0 0 2rem;
+    }
+
+    .navbar {
+      background-color: #0a192f;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+      height: 64px;
+      width: 100%;
+      position: relative;
+      box-shadow: 0 2px 10px rgba(10, 25, 47, 0.25);
+    }
+
+    .nav-brand {
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-links {
+      list-style: none;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+
+    .nav-links a {
+      color: #e2e8f0;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      background-color: #172a46;
+      color: #ffffff;
+    }
+
+    .nav-links a.active {
+      background-color: #ffffff;
+      color: #0a192f;
+      font-weight: 600;
+    }
+
+    .nav-toggle {
+      display: none;
+    }
+
+    .nav-toggle-label {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 26px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .nav-toggle-label span {
+      display: block;
+      height: 3px;
+      width: 100%;
+      background-color: #ffffff;
+      border-radius: 3px;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    @media (max-width: 680px) {
+      .nav-toggle-label {
+        display: flex;
+      }
+
+      .nav-links {
+        position: absolute;
+        top: 64px;
+        left: 0;
+        width: 100%;
+        background-color: #0a192f;
+        flex-direction: column;
+        padding: 0 24px;
+        gap: 6px;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease, padding 0.3s ease;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        z-index: 1000;
+      }
+
+      .nav-links a {
+        display: block;
+        padding: 12px 16px;
+      }
+
+      .nav-toggle:checked ~ .nav-links {
+        max-height: 300px;
+        padding: 16px 24px 20px;
+      }
+
+      .nav-toggle:checked ~ .nav-toggle-label span:nth-child(1) {
+        transform: translateY(7.5px) rotate(45deg);
+      }
+
+      .nav-toggle:checked ~ .nav-toggle-label span:nth-child(2) {
+        opacity: 0;
+      }
+
+      .nav-toggle:checked ~ .nav-toggle-label span:nth-child(3) {
+        transform: translateY(-7.5px) rotate(-45deg);
+      }
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 0.5rem;
+      color: #2b2623;
+    }
+
+    header p {
+      color: #5c534c;
+      font-size: 1.05rem;
+    }
+
+    .periodic-table {
+      display: grid;
+      grid-template-columns: repeat(18, minmax(46px, 60px));
+      grid-template-rows: repeat(7, 64px) 18px repeat(2, 64px);
+      gap: 5px;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 1rem;
+    }
+
+    .element {
+      border-radius: 8px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .element:hover {
+      transform: scale(1.12);
+      z-index: 10;
+      box-shadow: 0 8px 20px rgba(43, 38, 35, 0.25);
+    }
+
+    .atomic-number {
+      font-size: 0.68rem;
+      align-self: flex-start;
+      opacity: 0.85;
+    }
+
+    .symbol {
+      font-size: 1.25rem;
+      font-weight: bold;
+    }
+
+    .name {
+      font-size: 0.56rem;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .reactive-nonmetal {
+      background-color: rgba(255, 64, 64, 0.65);
+      color: #2b2623;
+      border: 1px solid rgba(128, 0, 32, 0.35);
+    }
+
+    .noble-gas {
+      background-color: rgba(255, 191, 0, 0.65);
+      color: #2b2623;
+      border: 1px solid rgba(156, 116, 0, 0.35);
+    }
+
+    .locked-element {
+      background-color: rgba(43, 38, 35, 0.07);
+      color: #6e635b;
+      border: 1px solid rgba(156, 116, 81, 0.35);
+    }
+
+    .locked-element:hover {
+      border-color: #9c7451;
+      color: #2b2623;
+    }
+
+    .series-marker {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.72rem;
+      color: #6e635b;
+      border: 1px dashed #cbb094;
+      border-radius: 8px;
+      user-select: none;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 1.25rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: #5c534c;
+    }
+
+    .legend-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+    }
+
+    .legend-box.locked {
+      background-color: rgba(43, 38, 35, 0.07);
+      border: 1px solid rgba(156, 116, 81, 0.35);
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 38, 35, 0.65);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fdfbf7;
+      border: 1px solid #d5c7b8;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 400px;
+      padding: 1.75rem;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(43, 38, 35, 0.25);
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: none;
+      border: none;
+      color: #6e635b;
+      font-size: 1.75rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      color: #2b2623;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid #e2d7c8;
+      padding-bottom: 1rem;
+    }
+
+    .modal-symbol-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+    }
+
+    .modal-symbol-box.locked-badge {
+      background-color: rgba(43, 38, 35, 0.07);
+      border: 1px solid #cbb094;
+      color: #6e635b;
+    }
+
+    .modal-symbol-box span:first-child {
+      font-size: 0.8rem;
+    }
+
+    .modal-symbol-box span:last-child {
+      font-size: 1.8rem;
+    }
+
+    .modal-title h2 {
+      font-size: 1.5rem;
+      color: #2b2623;
+    }
+
+    .modal-title p {
+      font-size: 0.85rem;
+      color: #5c534c;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid #e2d7c8;
+      font-size: 0.95rem;
+    }
+
+    .detail-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: #6e635b;
+    }
+
+    .detail-value {
+      font-weight: 600;
+      color: #2b2623;
+    }
+
+    .modal-desc {
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #5c534c;
+      background: #f4efe6;
+      padding: 0.85rem;
+      border-radius: 8px;
+    }
+
+    .locked-message {
+      text-align: center;
+      padding: 1.25rem 0.5rem 0.5rem;
+      color: #6e635b;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+    <nav class="navbar">
+    <a href="index.html" class="nav-brand">Jedaibashi High School Arts Club</a>
+    <input type="checkbox" id="nav-toggle" class="nav-toggle" />
+    <label for="nav-toggle" class="nav-toggle-label" aria-label="Toggle navigation">
+      <span></span>
+      <span></span>
+      <span></span>
+    </label>
+    <ul class="nav-links">
+      <li><a href="index.html">Membership Checker</a></li>
+      <li><a href="add_member.html">Add Member</a></li>
+      <li><a href="paintpallete-v4.html">Paint Palette</a></li>
+      <li><a href="periotable (1).html" class="active">Periodic Table</a></li>
+      <li><a href="ABOUT.html">About Me</a></li>
+    </ul>
+  </nav>
+
+  <header>
+    <h1>Interactive Periodic Table</h1>
+    <p>Click on an element to inspect its details!</p>
+  </header>
+
+  <main class="periodic-table" id="periodicTable"></main>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-box reactive-nonmetal"></div>
+      <span>Reactive Nonmetals</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-box noble-gas"></div>
+      <span>Noble Gases</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-box locked"></div>
+      <span>Not Unlocked Yet</span>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-card">
+      <button class="close-btn" id="closeModal" aria-label="Close">&times;</button>
+      <div class="modal-header">
+        <div class="modal-symbol-box" id="modalBadge">
+          <span id="modalNumber">1</span>
+          <span id="modalSymbol">H</span>
+        </div>
+        <div class="modal-title">
+          <h2 id="modalName">Hydrogen</h2>
+          <p id="modalCategory">Reactive Nonmetal</p>
+        </div>
+      </div>
+
+      <div id="unlockedContent">
+        <div class="detail-row">
+          <span class="detail-label">Atomic Mass</span>
+          <span class="detail-value" id="modalMass">1.008 u</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">State at STP</span>
+          <span class="detail-value" id="modalState">Gas</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Electron Configuration</span>
+          <span class="detail-value" id="modalConfig">1s¹</span>
+        </div>
+        <p class="modal-desc" id="modalDesc"></p>
+      </div>
+
+      <div id="lockedContent" class="locked-message" style="display: none;">
+        This element is not unlocked yet.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const nonmetalsData = {
+      1: { mass: "1.008 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Gas", config: "1s¹", desc: "The lightest and most abundant chemical element in the universe, forming water and organic compounds." },
+      2: { mass: "4.0026 u", category: "Noble Gas", type: "noble-gas", state: "Gas", config: "1s²", desc: "A colorless, odorless, inert monatomic gas with the lowest boiling point of all elements." },
+      6: { mass: "12.011 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid", config: "[He] 2s² 2p²", desc: "The chemical basis of all known organic life, capable of forming vast chains and allotropes like diamond and graphite." },
+      7: { mass: "14.007 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Gas", config: "[He] 2s² 2p³", desc: "Makes up about 78% of Earth's atmosphere and is essential to amino acids, proteins, and DNA." },
+      8: { mass: "15.999 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Gas", config: "[He] 2s² 2p⁴", desc: "A highly reactive nonmetal essential for cellular respiration and combustion." },
+      9: { mass: "18.998 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Gas", config: "[He] 2s² 2p⁵", desc: "The most electronegative and chemically reactive of all elements." },
+      10: { mass: "20.180 u", category: "Noble Gas", type: "noble-gas", state: "Gas", config: "[He] 2s² 2p⁶", desc: "An inert noble gas famous for emitting a bright reddish-orange glow in high-voltage discharge tubes." },
+      15: { mass: "30.974 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid", config: "[Ne] 3s² 3p³", desc: "Vital for life as a core component of DNA, RNA, ATP, and cell membranes." },
+      16: { mass: "32.06 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid", config: "[Ne] 3s² 3p⁴", desc: "A bright yellow crystalline solid at room temperature used widely in fertilizers and sulfuric acid." },
+      17: { mass: "35.45 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Gas", config: "[Ne] 3s² 3p⁵", desc: "A yellow-green halogen gas widely used for water disinfection and sanitation." },
+      18: { mass: "39.948 u", category: "Noble Gas", type: "noble-gas", state: "Gas", config: "[Ne] 3s² 3p⁶", desc: "The third-most abundant gas in Earth's atmosphere, used as an inert shielding gas in welding." },
+      34: { mass: "78.971 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid", config: "[Ar] 3d¹⁰ 4s² 4p⁴", desc: "A nonmetal with photovoltaic and photoconductive properties used in electronics and glassmaking." },
+      35: { mass: "79.904 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Liquid", config: "[Ar] 3d¹⁰ 4s² 4p⁵", desc: "The only nonmetallic element that is a liquid at standard room temperature." },
+      36: { mass: "83.798 u", category: "Noble Gas", type: "noble-gas", state: "Gas", config: "[Ar] 3d¹⁰ 4s² 4p⁶", desc: "A trace noble gas used in high-performance lighting and photography flashes." },
+      53: { mass: "126.90 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid", config: "[Kr] 4d¹⁰ 5s² 5p⁵", desc: "A dark-violet lustrous solid halogen essential for thyroid hormone production." },
+      54: { mass: "131.29 u", category: "Noble Gas", type: "noble-gas", state: "Gas", config: "[Kr] 4d¹⁰ 5s² 5p⁶", desc: "A dense, colorless noble gas used in specialized lamps, anesthesia, and ion thrusters." },
+      85: { mass: "210 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid", config: "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵", desc: "The rarest naturally occurring element in Earth's crust; all isotopes are radioactive." },
+      86: { mass: "222 u", category: "Noble Gas", type: "noble-gas", state: "Gas", config: "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶", desc: "A radioactive, colorless, odorless noble gas formed from the decay of radium." },
+      117: { mass: "294 u", category: "Reactive Nonmetal", type: "reactive-nonmetal", state: "Solid (predicted)", config: "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵", desc: "A synthetic superheavy element named after the state of Tennessee." },
+      118: { mass: "294 u", category: "Noble Gas", type: "noble-gas", state: "Solid (predicted)", config: "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶", desc: "The heaviest element on the periodic table, synthesized in 2002." }
+    };
+
+    const allElements = [
+      [1,"H","Hydrogen",1,1],[2,"He","Helium",1,18],
+      [3,"Li","Lithium",2,1],[4,"Be","Beryllium",2,2],[5,"B","Boron",2,13],[6,"C","Carbon",2,14],[7,"N","Nitrogen",2,15],[8,"O","Oxygen",2,16],[9,"F","Fluorine",2,17],[10,"Ne","Neon",2,18],
+      [11,"Na","Sodium",3,1],[12,"Mg","Magnesium",3,2],[13,"Al","Aluminium",3,13],[14,"Si","Silicon",3,14],[15,"P","Phosphorus",3,15],[16,"S","Sulfur",3,16],[17,"Cl","Chlorine",3,17],[18,"Ar","Argon",3,18],
+      [19,"K","Potassium",4,1],[20,"Ca","Calcium",4,2],[21,"Sc","Scandium",4,3],[22,"Ti","Titanium",4,4],[23,"V","Vanadium",4,5],[24,"Cr","Chromium",4,6],[25,"Mn","Manganese",4,7],[26,"Fe","Iron",4,8],[27,"Co","Cobalt",4,9],[28,"Ni","Nickel",4,10],[29,"Cu","Copper",4,11],[30,"Zn","Zinc",4,12],[31,"Ga","Gallium",4,13],[32,"Ge","Germanium",4,14],[33,"As","Arsenic",4,15],[34,"Se","Selenium",4,16],[35,"Br","Bromine",4,17],[36,"Kr","Krypton",4,18],
+      [37,"Rb","Rubidium",5,1],[38,"Sr","Strontium",5,2],[39,"Y","Yttrium",5,3],[40,"Zr","Zirconium",5,4],[41,"Nb","Niobium",5,5],[42,"Mo","Molybdenum",5,6],[43,"Tc","Technetium",5,7],[44,"Ru","Ruthenium",5,8],[45,"Rh","Rhodium",5,9],[46,"Pd","Palladium",5,10],[47,"Ag","Silver",5,11],[48,"Cd","Cadmium",5,12],[49,"In","Indium",5,13],[50,"Sn","Tin",5,14],[51,"Sb","Antimony",5,15],[52,"Te","Tellurium",5,16],[53,"I","Iodine",5,17],[54,"Xe","Xenon",5,18],
+      [55,"Cs","Caesium",6,1],[56,"Ba","Barium",6,2],
+      [57,"La","Lanthanum",9,4],[58,"Ce","Cerium",9,5],[59,"Pr","Praseodymium",9,6],[60,"Nd","Neodymium",9,7],[61,"Pm","Promethium",9,8],[62,"Sm","Samarium",9,9],[63,"Eu","Europium",9,10],[64,"Gd","Gadolinium",9,11],[65,"Tb","Terbium",9,12],[66,"Dy","Dysprosium",9,13],[67,"Ho","Holmium",9,14],[68,"Er","Erbium",9,15],[69,"Tm","Thulium",9,16],[70,"Yb","Ytterbium",9,17],[71,"Lu","Lutetium",9,18],
+      [72,"Hf","Hafnium",6,4],[73,"Ta","Tantalum",6,5],[74,"W","Tungsten",6,6],[75,"Re","Rhenium",6,7],[76,"Os","Osmium",6,8],[77,"Ir","Iridium",6,9],[78,"Pt","Platinum",6,10],[79,"Au","Gold",6,11],[80,"Hg","Mercury",6,12],[81,"Tl","Thallium",6,13],[82,"Pb","Lead",6,14],[83,"Bi","Bismuth",6,15],[84,"Po","Polonium",6,16],[85,"At","Astatine",6,17],[86,"Rn","Radon",6,18],
+      [87,"Fr","Francium",7,1],[88,"Ra","Radium",7,2],
+      [89,"Ac","Actinium",10,4],[90,"Th","Thorium",10,5],[91,"Pa","Protactinium",10,6],[92,"U","Uranium",10,7],[93,"Np","Neptunium",10,8],[94,"Pu","Plutonium",10,9],[95,"Am","Americium",10,10],[96,"Cm","Curium",10,11],[97,"Bk","Berkelium",10,12],[98,"Cf","Californium",10,13],[99,"Es","Einsteinium",10,14],[100,"Fm","Fermium",10,15],[101,"Md","Mendelevium",10,16],[102,"No","Nobelium",10,17],[103,"Lr","Lawrencium",10,18],
+      [104,"Rf","Rutherfordium",7,4],[105,"Db","Dubnium",7,5],[106,"Sg","Seaborgium",7,6],[107,"Bh","Bohrium",7,7],[108,"Hs","Hassium",7,8],[109,"Mt","Meitnerium",7,9],[110,"Ds","Darmstadtium",7,10],[111,"Rg","Roentgenium",7,11],[112,"Cn","Copernicium",7,12],[113,"Nh","Nihonium",7,13],[114,"Fl","Flerovium",7,14],[115,"Mc","Moscovium",7,15],[116,"Lv","Livermorium",7,16],[117,"Ts","Tennessine",7,17],[118,"Og","Oganesson",7,18]
+    ];
+
+    const table = document.getElementById("periodicTable");
+    const modalOverlay = document.getElementById("modalOverlay");
+    const closeModalBtn = document.getElementById("closeModal");
+
+    const markers = [
+      { label: "57–71", row: 6, col: 3 },
+      { label: "89–103", row: 7, col: 3 }
+    ];
+    markers.forEach(m => {
+      const marker = document.createElement("div");
+      marker.className = "series-marker";
+      marker.style.gridRow = m.row;
+      marker.style.gridColumn = m.col;
+      marker.textContent = m.label;
+      table.appendChild(marker);
+    });
+
+    allElements.forEach(([number, symbol, name, row, col]) => {
+      const unlocked = nonmetalsData[number];
+      const tile = document.createElement("div");
+      tile.className = `element ${unlocked ? unlocked.type : "locked-element"}`;
+      tile.style.gridRow = row;
+      tile.style.gridColumn = col;
+      tile.innerHTML = `
+        <span class="atomic-number">${number}</span>
+        <span class="symbol">${symbol}</span>
+        <span class="name">${name}</span>
+      `;
+      tile.addEventListener("click", () => openModal(number, symbol, name, unlocked));
+      table.appendChild(tile);
+    });
+
+    function openModal(number, symbol, name, unlocked) {
+      const badge = document.getElementById("modalBadge");
+      const unlockedContent = document.getElementById("unlockedContent");
+      const lockedContent = document.getElementById("lockedContent");
+      const modalCategory = document.getElementById("modalCategory");
+
+      document.getElementById("modalNumber").textContent = number;
+      document.getElementById("modalSymbol").textContent = symbol;
+      document.getElementById("modalName").textContent = name;
+
+      if (unlocked) {
+        badge.className = `modal-symbol-box ${unlocked.type}`;
+        modalCategory.textContent = unlocked.category;
+        modalCategory.style.color = unlocked.type === "reactive-nonmetal" ? "#b83227" : "#b7791f";
+        document.getElementById("modalMass").textContent = unlocked.mass;
+        document.getElementById("modalState").textContent = unlocked.state;
+        document.getElementById("modalConfig").textContent = unlocked.config;
+        document.getElementById("modalDesc").textContent = unlocked.desc;
+        unlockedContent.style.display = "block";
+        lockedContent.style.display = "none";
+      } else {
+        badge.className = "modal-symbol-box locked-badge";
+        modalCategory.textContent = "Locked";
+        modalCategory.style.color = "#6e635b";
+        unlockedContent.style.display = "none";
+        lockedContent.style.display = "block";
+      }
+
+      modalOverlay.classList.add("active");
+    }
+
+    closeModalBtn.addEventListener("click", () => {
+      modalOverlay.classList.remove("active");
+    });
+
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) {
+        modalOverlay.classList.remove("active");
+      }
+    });
+  </script>
+</body>
+</html>
